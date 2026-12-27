@@ -78,3 +78,7 @@ words, so they check the search and the web API, not the quality of the answers.
   `app/memory/store.py` for a Redis/Postgres-backed message history.
 - Stretch goals (not in baseline): cross-encoder re-ranking and an embedded
   PDF page viewer that jumps a citation to its highlighted page.
+
+## Licence
+
+[MIT](LICENSE).
