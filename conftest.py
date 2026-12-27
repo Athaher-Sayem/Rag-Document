@@ -1,11 +1,15 @@
 """Shared pytest fixtures: synthetic PDFs and an isolated Chroma directory."""
 from __future__ import annotations
 
+import math
+import re
 import sys
+import zlib
 from pathlib import Path
 
 import pymupdf as fitz
 import pytest
+from langchain_core.embeddings import Embeddings
 
 # Ensure the project root is importable regardless of invocation directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,14 +49,30 @@ def long_page_pdf(tmp_path: Path) -> Path:
     return path
 
 
+class WordEmbeddings(Embeddings):
+    """Counts words, so texts that share words are similar. Needs no key."""
+
+    def embed_query(self, text: str) -> list[float]:
+        vector = [0.0] * 256
+        for word in re.findall(r"\w+", text.lower()):
+            vector[zlib.crc32(word.encode()) % 256] += 1.0
+        length = math.hypot(*vector) or 1.0
+        return [value / length for value in vector]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self.embed_query(text) for text in texts]
+
+
 @pytest.fixture
 def isolated_chroma(tmp_path: Path, monkeypatch):
-    """Point the vector store at a temp dir and reset its cache for a clean slate."""
+    """A new, empty library in a temporary folder, with embeddings that need no key."""
     from app.config import get_settings
-    from app.rag.vectordb import get_vectorstore
+    from app.rag import vectordb
 
     settings = get_settings()
     monkeypatch.setattr(settings, "chroma_dir", str(tmp_path / "chroma"))
-    get_vectorstore.cache_clear()
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(vectordb, "get_embedding_function", WordEmbeddings)
+    vectordb.get_vectorstore.cache_clear()
     yield
-    get_vectorstore.cache_clear()
+    vectordb.get_vectorstore.cache_clear()

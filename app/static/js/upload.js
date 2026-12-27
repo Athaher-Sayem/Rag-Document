@@ -15,8 +15,22 @@
     pdfs.forEach((f) => form.append("files", f));
     zone.style.opacity = "0.6";
     fetch("/api/upload", { method: "POST", body: form })
-      .then((r) => r.json())
-      .then(() => window.location.reload())
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then((results) => {
+        const failed = results.filter((r) => r.status !== "ok");
+        if (!failed.length) return window.location.reload();
+        zone.style.opacity = "1";
+        fileInput.value = "";
+        // The page reloads when the message is closed, to show the files that worked.
+        const toast = showToast(
+          failed.map((f) => f.source + ": " + f.detail).join(" "),
+          "OK",
+          () => (failed.length < results.length ? window.location.reload() : removeToast(toast))
+        );
+      })
       .catch(() => {
         zone.style.opacity = "1";
         showToast("Upload failed. Try again.");
@@ -56,7 +70,10 @@
       removeToast(toast);
       if (cancelled) return;
       fetch("/api/documents/" + encodeURIComponent(source), { method: "DELETE" })
-        .then(() => row.remove())
+        .then((r) => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          row.remove();
+        })
         .catch(() => {
           row.style.display = "";
           showToast("Could not remove " + source);

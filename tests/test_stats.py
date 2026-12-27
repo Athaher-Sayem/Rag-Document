@@ -16,7 +16,7 @@ def test_get_stats_aggregates_counts(monkeypatch):
     stats = vectordb.get_stats()
     assert stats["documents"] == 2
     assert stats["total_chunks"] == 3
-    assert stats["total_pages"] == 2  # distinct pages {1, 2}
+    assert stats["total_pages"] == 3  # page 1 of two documents is two pages
     assert stats["avg_chunks_per_doc"] == 1.5
     assert stats["last_ingested_at"] == 200.0
 

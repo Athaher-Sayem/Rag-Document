@@ -6,6 +6,8 @@ widget) when the library is empty.
 """
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -23,7 +25,14 @@ _TEMPLATES_DIR = Path("app/templates")
 _STATIC_DIR.mkdir(parents=True, exist_ok=True)
 _TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Local PDF RAG")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await asyncio.to_thread(seed_demo_paper)
+    yield
+
+
+app = FastAPI(title="Local PDF RAG", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
 app.include_router(pages.router)
@@ -32,8 +41,7 @@ app.include_router(chat.router)
 app.include_router(stats.router)
 
 
-@app.on_event("startup")
-async def seed_demo_paper() -> None:
+def seed_demo_paper() -> None:
     """Pre-index the seed paper so the landing demo widget works out of the box.
 
     Skipped silently when no API key is configured (embeddings need a provider).
