@@ -7,6 +7,22 @@ technical manuals and ask complex questions across them. Answers are grounded
 strictly in retrieved context and cite the **source file, page number, and a
 verbatim quote** for every claim. Conversations keep memory of prior turns.
 
+## How it fits together
+
+```mermaid
+flowchart TD
+    P[PDF] --> X[PyMuPDF reads each page]
+    X --> K[Chunks with page and section]
+    K --> V[(ChromaDB)]
+    Q[Question] --> C[Rewrite using the chat so far]
+    C --> R[Find different, relevant chunks]
+    V --> R
+    R --> M[OpenAI or Anthropic]
+    M --> A[Streamed answer]
+    R --> S[Source, page and quote]
+    S --> A
+```
+
 ## Stack
 
 - **Backend:** FastAPI
