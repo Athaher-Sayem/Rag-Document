@@ -49,6 +49,20 @@ def add_documents(chunks: list[Document]) -> int:
     return len(chunks)
 
 
+def replace_documents(source: str, chunks: list[Document]) -> int:
+    """Index a new version of ``source``, then drop what is left of the old one.
+
+    In this order, a failed embedding call never loses the old version.
+    """
+    collection = get_vectorstore()._collection
+    old = set(collection.get(where={"source": source}, include=[])["ids"])
+    added = add_documents(chunks)
+    stale = list(old - {_chunk_id(c.metadata) for c in chunks})
+    if stale:
+        collection.delete(ids=stale)
+    return added
+
+
 def delete_by_source(source: str) -> None:
     """Remove every chunk belonging to ``source`` from the collection."""
     get_vectorstore()._collection.delete(where={"source": source})
@@ -93,7 +107,7 @@ def get_stats() -> dict[str, Any]:
     """Live counts for the landing metrics band and stats endpoint."""
     metas, ids = _all_records()
     sources = {m.get("source") for m in metas if m.get("source")}
-    pages = {m.get("page") for m in metas if isinstance(m.get("page"), int)}
+    pages = {(m.get("source"), m["page"]) for m in metas if isinstance(m.get("page"), int)}
     last_at = max((m.get("indexed_at", 0) for m in metas), default=0.0)
     doc_count = len(sources)
     chunk_count = len(ids)

@@ -1,7 +1,7 @@
 """Pydantic schemas for API request/response contracts."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Citation(BaseModel):
@@ -16,8 +16,8 @@ class AnswerWithCitations(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    session_id: str
-    message: str
+    session_id: str = Field(min_length=1, max_length=100)
+    message: str = Field(min_length=1, max_length=4000)
     source: str | None = None
 
 

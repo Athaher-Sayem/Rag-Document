@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     llm_provider: str = "openai"  # openai | anthropic
     openai_api_key: str = ""
     anthropic_api_key: str = ""
-    llm_model: str = "gpt-4o-mini"
+    llm_model: str = ""  # empty: the default model of the provider
 
     # Embeddings
     embedding_model: str = "text-embedding-3-small"
@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     data_dir: str = "./data"
     chroma_dir: str = "./data/chroma"
     upload_dir: str = "./data/uploads"
+    max_upload_mb: int = 25
 
     @property
     def chroma_path(self) -> Path:
@@ -75,14 +76,16 @@ def get_llm():
         from langchain_anthropic import ChatAnthropic
 
         return ChatAnthropic(
-            model=settings.llm_model,
+            # Current Claude models refuse a temperature, and their thinking
+            # counts towards max_tokens, so it needs room.
+            model=settings.llm_model or "claude-haiku-5-5",
             api_key=settings.anthropic_api_key,
-            temperature=0.2,
+            max_tokens=8000,
         )
     from langchain_openai import ChatOpenAI
 
     return ChatOpenAI(
-        model=settings.llm_model,
+        model=settings.llm_model or "gpt-4o-mini",
         api_key=settings.openai_api_key,
         temperature=0.2,
         streaming=True,

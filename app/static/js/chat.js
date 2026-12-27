@@ -49,12 +49,13 @@
     return el;
   }
 
-  function streamChat(message, source, onToken, onCitations) {
+  function streamChat(message, source, onToken, onCitations, onError) {
     return fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id: sessionId, message, source: source || null }),
     }).then((res) => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -72,6 +73,7 @@
               const evt = JSON.parse(line);
               if (evt.type === "token") onToken(evt.text);
               else if (evt.type === "citations") onCitations(evt.citations);
+              else if (evt.type === "error") onError(evt.text);
             } catch (e) {
               /* ignore partial */
             }
@@ -107,6 +109,9 @@
           return;
         }
         list.forEach((c) => citationsEl.appendChild(citationCard(c)));
+      },
+      (text) => {
+        bubble.textContent = text;
       }
     ).catch(() => {
       bubble.textContent = "Something went wrong. Check that the server is running and an API key is set.";

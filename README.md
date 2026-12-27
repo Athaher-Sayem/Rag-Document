@@ -1,5 +1,7 @@
 # Folio — Chat with Your Textbook/Research Paper
 
+[![CI](https://github.com/Athaher-Sayem/Rag-Document/actions/workflows/ci.yml/badge.svg)](https://github.com/Athaher-Sayem/Rag-Document/actions/workflows/ci.yml)
+
 A citation-grade RAG app for PDFs. Ingest academic papers, textbooks, or
 technical manuals and ask complex questions across them. Answers are grounded
 strictly in retrieved context and cite the **source file, page number, and a
@@ -51,7 +53,7 @@ See `.env.example`. Key values:
 
 - `LLM_PROVIDER` — `openai` or `anthropic`
 - `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`
-- `LLM_MODEL` — e.g. `gpt-4o-mini` or `claude-3-5-sonnet`
+- `LLM_MODEL` — leave empty for `gpt-4o-mini` or `claude-haiku-5-5`
 - `CHUNK_SIZE`, `CHUNK_OVERLAP`, `RETRIEVER_K`, `FETCH_K`, `MMR_LAMBDA`, `MEMORY_WINDOW`
 
 ## Tests
@@ -60,11 +62,15 @@ See `.env.example`. Key values:
 pytest
 ```
 
-Chunker, citation-derivation, and stats tests run without any API key.
-Retrieval tests require `OPENAI_API_KEY` (they exercise real embeddings) and
-skip automatically when it is absent.
+The tests need no API key. They use a stand-in model and embeddings that count
+words, so they check the search and the web API, not the quality of the answers.
 
 ## Notes
+
+- There is no login. Everybody who can open the app can read, add and delete
+  documents, so keep it on your own computer.
+- My newer project [marginalia](https://github.com/Athaher-Sayem/marginalia) goes
+  further with the same idea and runs online.
 
 - Fonts (Space Grotesk, DM Sans) are **self-hosted** in `app/static/fonts/` so
   no third-party font CDN is contacted on this local tool.
@@ -72,4 +78,7 @@ skip automatically when it is absent.
   `app/memory/store.py` for a Redis/Postgres-backed message history.
 - Stretch goals (not in baseline): cross-encoder re-ranking and an embedded
   PDF page viewer that jumps a citation to its highlighted page.
-"# Rag-Document" 
+
+## Licence
+
+[MIT](LICENSE).
